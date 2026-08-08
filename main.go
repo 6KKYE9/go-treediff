@@ -7,7 +7,31 @@ import (
 	"strings"
 )
 
+// reorderArgs 把 flag 挪到位置参数前面，这样写 "go-treediff A B -q" 也能用。
+func reorderArgs(args []string) []string {
+	boolFlags := map[string]bool{"-hash": true, "--hash": true, "-all": true, "--all": true, "-q": true, "--q": true}
+	var flags, pos []string
+	i := 0
+	for i < len(args) {
+		a := args[i]
+		if strings.HasPrefix(a, "-") && a != "-" {
+			flags = append(flags, a)
+			if !boolFlags[a] && i+1 < len(args) && !strings.HasPrefix(args[i+1], "-") {
+				flags = append(flags, args[i+1])
+				i += 2
+				continue
+			}
+			i++
+		} else {
+			pos = append(pos, a)
+			i++
+		}
+	}
+	return append(flags, pos...)
+}
+
 func main() {
+	os.Args = append([]string{os.Args[0]}, reorderArgs(os.Args[1:])...)
 	byHash := flag.Bool("hash", false, "大小相同时再比 SHA256，慢但准")
 	ignore := flag.String("ignore", ".git,node_modules", "忽略这些目录或路径，逗号分隔")
 	showSame := flag.Bool("all", false, "把相同的文件也列出来")
